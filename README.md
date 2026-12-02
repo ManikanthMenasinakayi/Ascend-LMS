@@ -1,2 +1,2 @@
 # Ascend-LMS
-Distraction Free and cost free Learning Management System
+Distraction and cost free Learning Management System
