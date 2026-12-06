@@ -5,6 +5,7 @@ import Login from './pages/Login';
 import Register from './pages/Register';
 import AdminDashboard from './pages/AdminDashboard';
 import StudentDashboard from './pages/StudentDashboard';
+import CoursePlayer from './pages/CoursePlayer';
 
 function App() {
   const { user } = useAuth();
@@ -28,6 +29,14 @@ function App() {
         element={
           <ProtectedRoute allowedRole="student">
             <StudentDashboard />
+          </ProtectedRoute>
+        }
+      />
+      <Route
+        path="/dashboard/:courseId"
+        element={
+          <ProtectedRoute allowedRole="student">
+            <CoursePlayer />
           </ProtectedRoute>
         }
       />

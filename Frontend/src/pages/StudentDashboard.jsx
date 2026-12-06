@@ -1,65 +1,49 @@
 import { useState, useEffect } from 'react';
-import { CheckCircle2, Circle, PlayCircle, LogOut, BookOpen } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { LogOut, BookOpen, Search } from 'lucide-react';
 import api from '../api/axios';
 import { useAuth } from '../context/AuthContext';
 
-const getEmbedUrl = (url) => {
-  if (!url) return '';
-  const match = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
-  return match ? `https://www.youtube.com/embed/${match[1]}` : url;
-};
+const CARD_GRADIENTS = [
+  'from-emerald-600 via-teal-600 to-cyan-700',
+  'from-indigo-600 via-purple-600 to-pink-600',
+  'from-amber-500 via-orange-600 to-rose-600',
+  'from-sky-600 via-blue-600 to-indigo-700',
+];
 
 const StudentDashboard = () => {
   const { user, logout } = useAuth();
+  const navigate = useNavigate();
+
   const [courses, setCourses] = useState([]);
-  const [activeCourse, setActiveCourse] = useState(null);
-  const [activeConcept, setActiveConcept] = useState(null);
   const [completedIds, setCompletedIds] = useState(user?.completedConcepts || []);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const loadCourses = async () => {
       try {
         const { data } = await api.get('/courses');
-        const courseList = data.courses || [];
-
+        const courseList = Array.isArray(data) ? data : data.courses || [];
         setCourses(courseList);
+
         if (data.completedConcepts) {
           setCompletedIds(data.completedConcepts);
         }
-        if (courseList.length > 0) {
-          setActiveCourse(courseList[0]);
-          if (courseList[0].concepts?.length > 0) {
-            setActiveConcept(courseList[0].concepts[0]);
-          }
-        }
       } catch (err) {
         console.error('Error loading courses:', err);
+      } finally {
+        setLoading(false);
       }
     };
     loadCourses();
   }, []);
 
-  const handleToggleComplete = async (conceptId) => {
-    try {
-      const { data } = await api.put(`/courses/concepts/${conceptId}/toggle`);
-      if (data.completedConcepts) {
-        setCompletedIds(data.completedConcepts);
-        const savedUser = JSON.parse(localStorage.getItem('user') || '{}');
-        localStorage.setItem(
-          'user',
-          JSON.stringify({ ...savedUser, completedConcepts: data.completedConcepts })
-        );
-      }
-    } catch (err) {
-      console.error('Failed to toggle concept:', err);
-    }
-  };
-
-  const totalConcepts = activeCourse?.concepts?.length || 0;
-  const completedInCourse =
-    activeCourse?.concepts?.filter((c) => completedIds.includes(c._id)).length || 0;
-  const progressPercent =
-    totalConcepts > 0 ? Math.round((completedInCourse / totalConcepts) * 100) : 0;
+  const filteredCourses = courses.filter(
+    (course) =>
+      course.title?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      course.description?.toLowerCase().includes(searchQuery.toLowerCase())
+  );
 
   return (
     <div className="min-h-screen bg-[#1F1F1F] text-white">
@@ -73,7 +57,7 @@ const StudentDashboard = () => {
           <span className="text-sm text-gray-300">Welcome, {user?.name}</span>
           <button
             onClick={logout}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-500/15 text-red-400 border border-red-500/30 hover:bg-red-500/25 text-sm"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-500/15 text-red-400 border border-red-500/30 hover:bg-red-500/25 text-sm transition"
           >
             <LogOut className="w-4 h-4" /> Logout
           </button>
@@ -81,138 +65,112 @@ const StudentDashboard = () => {
       </header>
 
       <main className="max-w-6xl mx-auto p-6 space-y-6">
-        {/* Course Selector Pills */}
-        <div className="flex flex-wrap gap-2">
-          {courses.map((course) => (
-            <button
-              key={course._id}
-              onClick={() => {
-                setActiveCourse(course);
-                setActiveConcept(course.concepts?.[0] || null);
-              }}
-              className={`px-4 py-2 rounded-lg text-sm font-medium transition ${
-                activeCourse?._id === course._id
-                  ? 'bg-emerald-500 text-black font-semibold'
-                  : 'bg-[#2A2A2A] text-gray-300 hover:bg-gray-800'
-              }`}
-            >
-              {course.title}
-            </button>
-          ))}
+        {/* Header & Search Bar */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h2 className="text-2xl font-bold">My Courses</h2>
+            <p className="text-sm text-gray-400">Select a course below to start or resume learning</p>
+          </div>
+
+          <div className="relative w-full sm:w-72">
+            <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search courses..."
+              className="w-full pl-10 pr-4 py-2 rounded-lg bg-[#2A2A2A] border border-gray-700 text-sm text-white placeholder-gray-400 focus:outline-none focus:border-emerald-400"
+            />
+          </div>
         </div>
 
-        {activeCourse ? (
-          <div className="grid lg:grid-cols-3 gap-6">
-            {/* Left 2 Columns: Video Player */}
-            <div className="lg:col-span-2 space-y-4">
-              <div className="aspect-video w-full rounded-xl overflow-hidden bg-black border border-gray-800">
-                {activeConcept ? (
-                  <iframe
-                    src={getEmbedUrl(activeConcept.youtubeUrl)}
-                    title={activeConcept.conceptName}
-                    className="w-full h-full"
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                    allowFullScreen
-                  />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center text-gray-500">
-                    No video lessons added to this course yet.
-                  </div>
-                )}
-              </div>
+        {/* Course Cards Grid */}
+        {loading ? (
+          <div className="text-center py-12 text-gray-400">Loading your courses...</div>
+        ) : filteredCourses.length > 0 ? (
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {filteredCourses.map((course, index) => {
+              const totalConcepts = course.concepts?.length || 0;
+              const completedInCourse =
+                course.concepts?.filter((c) => completedIds.includes(c._id)).length || 0;
+              const progressPercent =
+                totalConcepts > 0 ? Math.round((completedInCourse / totalConcepts) * 100) : 0;
 
-              {activeConcept && (
-                <div className="bg-[#2A2A2A] p-4 rounded-xl border border-gray-800 flex justify-between items-center">
+              const gradientClass = CARD_GRADIENTS[index % CARD_GRADIENTS.length];
+              const buttonLabel =
+                progressPercent === 100
+                  ? 'Review Course'
+                  : progressPercent > 0
+                  ? 'Continue'
+                  : 'Start Course';
+
+              return (
+                <div
+                  key={course._id}
+                  onClick={() => navigate(`/dashboard/${course._id}`)}
+                  className="bg-[#2A2A2A] rounded-xl border border-gray-800 overflow-hidden flex flex-col justify-between hover:border-emerald-500/50 hover:-translate-y-1 transition-all duration-200 cursor-pointer shadow-lg"
+                >
                   <div>
-                    <h2 className="text-lg font-bold">{activeConcept.conceptName}</h2>
-                    <p className="text-sm text-gray-400">{activeCourse.title}</p>
-                  </div>
-                  <button
-                    onClick={() => handleToggleComplete(activeConcept._id)}
-                    className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition ${
-                      completedIds.includes(activeConcept._id)
-                        ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40'
-                        : 'bg-emerald-500 text-black hover:bg-emerald-600'
-                    }`}
-                  >
-                    {completedIds.includes(activeConcept._id) ? (
-                      <>
-                        <CheckCircle2 className="w-4 h-4" /> Completed
-                      </>
-                    ) : (
-                      <>
-                        <Circle className="w-4 h-4" /> Mark as Complete
-                      </>
-                    )}
-                  </button>
-                </div>
-              )}
-            </div>
-
-            {/* Right Column: Progress Bar & Playlist */}
-            <div className="bg-[#2A2A2A] p-5 rounded-xl border border-gray-800 space-y-4 h-fit">
-              <div>
-                <div className="flex justify-between text-sm mb-1.5">
-                  <span className="text-gray-300 font-medium">Course Progress</span>
-                  <span className="text-emerald-400 font-semibold">{progressPercent}%</span>
-                </div>
-                <div className="w-full h-2.5 bg-[#1F1F1F] rounded-full overflow-hidden">
-                  <div
-                    className="h-full bg-emerald-500 transition-all duration-300"
-                    style={{ width: `${progressPercent}%` }}
-                  />
-                </div>
-                <p className="text-xs text-gray-400 mt-1">
-                  {completedInCourse} of {totalConcepts} concepts completed
-                </p>
-              </div>
-
-              <div className="divide-y divide-gray-800">
-                {activeCourse.concepts?.map((concept, idx) => {
-                  const isDone = completedIds.includes(concept._id);
-                  const isCurrent = activeConcept?._id === concept._id;
-                  return (
+                    {/* Top Gradient Banner */}
                     <div
-                      key={concept._id}
-                      onClick={() => setActiveConcept(concept)}
-                      className={`py-3 px-2 flex items-center justify-between gap-3 cursor-pointer rounded-lg transition ${
-                        isCurrent ? 'bg-[#1F1F1F]' : 'hover:bg-[#1F1F1F]/50'
-                      }`}
+                      className={`h-36 bg-gradient-to-br ${gradientClass} p-5 flex flex-col justify-between relative`}
                     >
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <PlayCircle
-                          className={`w-4 h-4 shrink-0 ${
-                            isCurrent ? 'text-emerald-400' : 'text-gray-500'
-                          }`}
-                        />
-                        <span className="text-sm truncate">
-                          {idx + 1}. {concept.conceptName}
+                      <span className="self-start text-xs font-semibold px-2.5 py-1 rounded bg-black/35 text-white backdrop-blur-xs">
+                        {totalConcepts} {totalConcepts === 1 ? 'Lesson' : 'Lessons'}
+                      </span>
+                      <h3 className="text-2xl font-extrabold text-white tracking-tight drop-shadow-sm line-clamp-2">
+                        {course.title}
+                      </h3>
+                    </div>
+
+                    {/* Card Body */}
+                    <div className="p-5 space-y-3">
+                      {/* <h4 className="text-lg font-bold text-white uppercase tracking-wide">
+                        {course.title}
+                      </h4> */}
+                      <p className="text-sm text-gray-400 line-clamp-2 min-h-[2.5rem]">
+                        {course.description}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Progress & Action Footer */}
+                  <div className="px-5 pb-5 pt-2 space-y-3">
+                    <div>
+                      <div className="flex justify-between items-center text-xs font-bold tracking-wider mb-1.5">
+                        <span className="text-gray-300">{progressPercent}% COMPLETE</span>
+                        <span className="text-gray-400">
+                          {completedInCourse}/{totalConcepts}
                         </span>
                       </div>
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleToggleComplete(concept._id);
-                        }}
-                        className="text-emerald-400 hover:scale-110 transition"
-                        title="Toggle completion"
-                      >
-                        {isDone ? (
-                          <CheckCircle2 className="w-5 h-5 text-emerald-400" />
-                        ) : (
-                          <Circle className="w-5 h-5 text-gray-600" />
-                        )}
-                      </button>
+                      <div className="w-full h-2 bg-[#1F1F1F] rounded-full overflow-hidden">
+                        <div
+                          className="h-full bg-emerald-500 transition-all duration-300"
+                          style={{ width: `${progressPercent}%` }}
+                        />
+                      </div>
                     </div>
-                  );
-                })}
-              </div>
-            </div>
+
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        navigate(`/dashboard/${course._id}`);
+                      }}
+                      className="w-full py-2.5 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-black font-semibold text-sm transition"
+                    >
+                      {buttonLabel}
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         ) : (
           <div className="bg-[#2A2A2A] p-8 rounded-xl border border-gray-800 text-center text-gray-400">
-            No courses published yet. Ask an Admin to create a course!
+            {searchQuery
+              ? `No courses matched "${searchQuery}".`
+              : 'No courses published yet. Ask an Admin to create a course!'}
           </div>
         )}
       </main>
