@@ -106,3 +106,93 @@ export const toggleConceptComplete = async (req, res) => {
     res.status(500).json({ message: error.message });
   }
 };
+
+
+// @desc    Delete a course and clean up its concept IDs from user progress (Admin only)
+// @route   DELETE /api/courses/:courseId
+export const deleteCourse = async (req, res) => {
+  try {
+    const course = await Course.findById(req.params.courseId);
+    if (!course) {
+      return res.status(404).json({ message: "Course not found" });
+    }
+
+    const conceptIds = course.concepts.map((c) => c._id);
+
+    // Remove deleted course's concept IDs from all users' completedConcepts
+    if (conceptIds.length > 0) {
+      await User.updateMany(
+        { completedConcepts: { $in: conceptIds } },
+        { $pull: { completedConcepts: { $in: conceptIds } } }
+      );
+    }
+
+    await course.deleteOne();
+
+    res.status(200).json({ message: "Course deleted successfully" });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+// @desc    Delete a single concept/lesson from a course (Admin only)
+// @route   DELETE /api/courses/:courseId/concepts/:conceptId
+export const deleteConceptFromCourse = async (req, res) => {
+  try {
+    const { courseId, conceptId } = req.params;
+    const course = await Course.findById(courseId);
+
+    if (!course) {
+      return res.status(404).json({ message: "Course not found" });
+    }
+
+    const conceptExists = course.concepts.some(
+      (c) => c._id.toString() === conceptId
+    );
+    if (!conceptExists) {
+      return res.status(404).json({ message: "Concept not found" });
+    }
+
+    course.concepts.pull(conceptId);
+    await course.save();
+
+    // Also remove this conceptId from users' completedConcepts
+    await User.updateMany(
+      { completedConcepts: conceptId },
+      { $pull: { completedConcepts: conceptId } }
+    );
+
+    res.status(200).json(course);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+
+
+// @desc    Update a course's title or description (Admin only)
+// @route   PUT /api/courses/:courseId
+export const updateCourse = async (req, res) => {
+  try {
+    const { title, description } = req.body;
+
+    if (!title || !description) {
+      return res
+        .status(400)
+        .json({ message: "Course title and description are required" });
+    }
+
+    const course = await Course.findById(req.params.courseId);
+    if (!course) {
+      return res.status(404).json({ message: "Course not found" });
+    }
+
+    course.title = title.trim();
+    course.description = description.trim();
+
+    const updatedCourse = await course.save();
+    res.status(200).json(updatedCourse);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};

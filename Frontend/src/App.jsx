@@ -8,7 +8,7 @@ import StudentDashboard from './pages/StudentDashboard';
 import CoursePlayer from './pages/CoursePlayer';
 
 //To count visitors in Vercel
-import { Analytics } from '@vercel/analytics/next';
+// import { Analytics } from '@vercel/analytics/next';
 
 function App() {
   const { user } = useAuth();
@@ -53,7 +53,7 @@ function App() {
       />
 
       {/* To count visitors in Vercel*/}
-      <Analytics />
+      {/* <Analytics /> */}
     </Routes>
   );
 }
