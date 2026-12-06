@@ -20,7 +20,7 @@ app.use(express.json());
 //Routes:-
 // Mount Auth Routes
 app.use("/api/auth", authRoutes);
-//ROute for courses
+//Route for courses
 app.use("/api/courses", courseRoutes);
 
 // Quick health-check route

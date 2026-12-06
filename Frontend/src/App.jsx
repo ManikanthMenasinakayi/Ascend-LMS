@@ -7,6 +7,9 @@ import AdminDashboard from './pages/AdminDashboard';
 import StudentDashboard from './pages/StudentDashboard';
 import CoursePlayer from './pages/CoursePlayer';
 
+//To count visitors in Vercel
+import { Analytics } from '@vercel/analytics/next';
+
 function App() {
   const { user } = useAuth();
 
@@ -48,6 +51,9 @@ function App() {
           </ProtectedRoute>
         }
       />
+
+      {/* To count visitors in Vercel*/}
+      <Analytics />
     </Routes>
   );
 }
