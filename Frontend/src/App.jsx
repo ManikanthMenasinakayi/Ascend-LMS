@@ -7,6 +7,7 @@ import AdminDashboard from './pages/AdminDashboard';
 import StudentDashboard from './pages/StudentDashboard';
 import CoursePlayer from './pages/CoursePlayer';
 import VerifyCertificate from './pages/VerifyCertificate';
+import LandingPage from './pages/LandingPage';
 
 //To count visitors in Vercel
 // import { Analytics } from '@vercel/analytics/next';
@@ -16,6 +17,7 @@ function App() {
 
   return (
     <Routes>
+      <Route path="/" element={<LandingPage />} />
       <Route
         path="/"
         element={
