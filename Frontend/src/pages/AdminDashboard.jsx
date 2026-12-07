@@ -6,14 +6,13 @@ import {
   Pencil,
   Trash2,
   Search,
-  LogOut,
   X,
   PlayCircle,
   CheckCircle2,
   AlertCircle,
 } from 'lucide-react';
 import api from '../api/axios';
-import { useAuth } from '../context/AuthContext';
+import Navbar from '../components/Navbar';
 
 const CARD_GRADIENTS = [
   'from-emerald-600 via-teal-600 to-cyan-700',
@@ -23,26 +22,20 @@ const CARD_GRADIENTS = [
 ];
 
 const AdminDashboard = () => {
-  const { user, logout } = useAuth();
-
-  // Navigation & Data States
-  const [activeTab, setActiveTab] = useState('courses'); // 'courses' | 'students'
+  const [activeTab, setActiveTab] = useState('courses');
   const [courses, setCourses] = useState([]);
   const [students, setStudents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [statusMsg, setStatusMsg] = useState({ type: '', text: '' });
 
-  // Search Filters
   const [courseSearch, setCourseSearch] = useState('');
   const [studentSearch, setStudentSearch] = useState('');
 
-  // Modal States
   const [isNewCourseOpen, setIsNewCourseOpen] = useState(false);
-  const [selectedCourse, setSelectedCourse] = useState(null); // Course open in "Manage Concepts" modal
-  const [courseToEdit, setCourseToEdit] = useState(null); // { _id, title, description }
-  const [courseToDelete, setCourseToDelete] = useState(null); // Course open in Delete Confirmation modal
+  const [selectedCourse, setSelectedCourse] = useState(null);
+  const [courseToEdit, setCourseToEdit] = useState(null);
+  const [courseToDelete, setCourseToDelete] = useState(null);
 
-  // Form States
   const [newCourse, setNewCourse] = useState({ title: '', description: '' });
   const [newConcept, setNewConcept] = useState({ conceptName: '', youtubeUrl: '' });
   const [submitting, setSubmitting] = useState(false);
@@ -52,7 +45,6 @@ const AdminDashboard = () => {
     setTimeout(() => setStatusMsg({ type: '', text: '' }), 3500);
   };
 
-  // Load Courses & Students on Mount
   const fetchDashboardData = async () => {
     try {
       const [coursesRes, studentsRes] = await Promise.all([
@@ -68,7 +60,6 @@ const AdminDashboard = () => {
       const studentList = studentsRes.data?.students || [];
       setStudents(studentList);
 
-      // Keep selectedCourse in sync if its modal is currently open
       if (selectedCourse) {
         const refreshed = courseList.find((c) => c._id === selectedCourse._id);
         setSelectedCourse(refreshed || null);
@@ -85,7 +76,6 @@ const AdminDashboard = () => {
     fetchDashboardData();
   }, []);
 
-  // Create New Course
   const handleCreateCourse = async (e) => {
     e.preventDefault();
     if (!newCourse.title.trim() || !newCourse.description.trim()) return;
@@ -104,7 +94,6 @@ const AdminDashboard = () => {
     }
   };
 
-  // Update Course Title & Description
   const handleUpdateCourse = async (e) => {
     e.preventDefault();
     if (!courseToEdit || !courseToEdit.title.trim() || !courseToEdit.description.trim()) return;
@@ -125,7 +114,6 @@ const AdminDashboard = () => {
     }
   };
 
-  // Delete Entire Course
   const handleConfirmDeleteCourse = async () => {
     if (!courseToDelete) return;
 
@@ -142,7 +130,6 @@ const AdminDashboard = () => {
     }
   };
 
-  // Add Concept / Lesson to Selected Course
   const handleAddConcept = async (e) => {
     e.preventDefault();
     if (!selectedCourse || !newConcept.conceptName.trim() || !newConcept.youtubeUrl.trim()) return;
@@ -161,7 +148,6 @@ const AdminDashboard = () => {
     }
   };
 
-  // Delete Single Concept / Lesson from Selected Course
   const handleDeleteConcept = async (conceptId) => {
     if (!selectedCourse) return;
 
@@ -178,7 +164,6 @@ const AdminDashboard = () => {
     }
   };
 
-  // Filtered Lists
   const filteredCourses = courses.filter(
     (c) =>
       c.title?.toLowerCase().includes(courseSearch.toLowerCase()) ||
@@ -191,7 +176,6 @@ const AdminDashboard = () => {
       s.email?.toLowerCase().includes(studentSearch.toLowerCase())
   );
 
-  // Total Lessons Across All Courses (for Overall Student Progress)
   const totalPlatformConcepts = courses.reduce(
     (acc, course) => acc + (course.concepts?.length || 0),
     0
@@ -199,56 +183,34 @@ const AdminDashboard = () => {
 
   return (
     <div className="min-h-screen bg-[#1F1F1F] text-white">
-      {/* Top Navbar with View Switcher */}
-      <header className="border-b border-gray-800 bg-[#262626] px-6 py-4 flex flex-wrap justify-between items-center gap-4">
-        <div className="flex items-center gap-6">
-          <div className="flex items-center gap-2">
-            <BookOpen className="w-6 h-6 text-emerald-400" />
-            <h1 className="text-xl font-bold text-emerald-400">Ascend - LMS</h1>
-            <span className="text-xs font-semibold px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-              Admin
-            </span>
-          </div>
-
-          {/* Navigation Tabs */}
-          <nav className="flex items-center gap-2 bg-[#1F1F1F] p-1 rounded-lg border border-gray-800">
-            <button
-              onClick={() => setActiveTab('courses')}
-              className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-md text-sm font-medium transition ${
-                activeTab === 'courses'
-                  ? 'bg-emerald-500 text-black font-semibold'
-                  : 'text-gray-300 hover:text-white'
-              }`}
-            >
-              <BookOpen className="w-4 h-4" /> Courses ({courses.length})
-            </button>
-            <button
-              onClick={() => setActiveTab('students')}
-              className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-md text-sm font-medium transition ${
-                activeTab === 'students'
-                  ? 'bg-emerald-500 text-black font-semibold'
-                  : 'text-gray-300 hover:text-white'
-              }`}
-            >
-              <Users className="w-4 h-4" /> Students ({students.length})
-            </button>
-          </nav>
-        </div>
-
-        <div className="flex items-center gap-4">
-          <span className="hidden sm:inline text-sm text-gray-300">Welcome, {user?.name}</span>
+      <Navbar badge="Admin">
+        <nav className="flex items-center gap-2">
           <button
-            onClick={logout}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-500/15 text-red-400 border border-red-500/30 hover:bg-red-500/25 text-sm transition"
+            onClick={() => setActiveTab('courses')}
+            className={`flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-4 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition ${
+              activeTab === 'courses'
+                ? 'bg-emerald-500 text-black font-semibold'
+                : 'bg-[#1F1F1F] text-gray-300 hover:text-white border border-gray-800'
+            }`}
           >
-            <LogOut className="w-4 h-4" /> Logout
+            <BookOpen className="w-4 h-4" /> Courses ({courses.length})
           </button>
-        </div>
-      </header>
+          <button
+            onClick={() => setActiveTab('students')}
+            className={`flex-1 sm:flex-initial flex items-center justify-center gap-1.5 px-4 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition ${
+              activeTab === 'students'
+                ? 'bg-emerald-500 text-black font-semibold'
+                : 'bg-[#1F1F1F] text-gray-300 hover:text-white border border-gray-800'
+            }`}
+          >
+            <Users className="w-4 h-4" /> Students ({students.length})
+          </button>
+        </nav>
+      </Navbar>
 
       {/* Toast Notification Banner */}
       {statusMsg.text && (
-        <div className="max-w-6xl mx-auto px-6 pt-4">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-4">
           <div
             className={`flex items-center gap-2 px-4 py-3 rounded-lg border text-sm ${
               statusMsg.type === 'success'
@@ -267,21 +229,20 @@ const AdminDashboard = () => {
       )}
 
       {/* Main Content */}
-      <main className="max-w-6xl mx-auto p-6 space-y-6">
+      <main className="max-w-6xl mx-auto p-4 sm:p-6 space-y-6">
         {loading ? (
           <div className="text-center py-12 text-gray-400">Loading Admin Studio...</div>
         ) : activeTab === 'courses' ? (
-          /* ================= COURSES MANAGEMENT TAB ================= */
           <>
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
               <div>
-                <h2 className="text-2xl font-bold">Manage Courses</h2>
+                <h2 className="text-xl sm:text-2xl font-bold">Manage Courses</h2>
                 <p className="text-sm text-gray-400">
-                  Preview student course cards, add video concepts, edit details, or remove courses
+                  Add video concepts, edit details, or remove courses
                 </p>
               </div>
 
-              <div className="flex flex-wrap items-center gap-3">
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
                 <div className="relative w-full sm:w-64">
                   <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
@@ -295,7 +256,7 @@ const AdminDashboard = () => {
 
                 <button
                   onClick={() => setIsNewCourseOpen(true)}
-                  className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-black font-semibold text-sm transition shrink-0"
+                  className="flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-black font-semibold text-sm transition shrink-0"
                 >
                   <Plus className="w-4 h-4" /> New Course
                 </button>
@@ -303,7 +264,7 @@ const AdminDashboard = () => {
             </div>
 
             {filteredCourses.length > 0 ? (
-              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
                 {filteredCourses.map((course, index) => {
                   const totalConcepts = course.concepts?.length || 0;
                   const gradientClass = CARD_GRADIENTS[index % CARD_GRADIENTS.length];
@@ -314,17 +275,15 @@ const AdminDashboard = () => {
                       className="bg-[#2A2A2A] rounded-xl border border-gray-800 overflow-hidden flex flex-col justify-between shadow-lg hover:border-gray-700 transition"
                     >
                       <div>
-                        {/* Gradient Banner */}
                         <div
-                          className={`h-32 bg-gradient-to-br ${gradientClass} p-5 flex flex-col justify-between`}
+                          className={`h-28 sm:h-32 bg-gradient-to-br ${gradientClass} p-4 sm:p-5 flex flex-col justify-between`}
                         >
                           <span className="self-start text-xs font-semibold px-2.5 py-1 rounded bg-black/35 text-white backdrop-blur-xs">
                             {totalConcepts} {totalConcepts === 1 ? 'Lesson' : 'Lessons'}
                           </span>
                         </div>
 
-                        {/* Card Details */}
-                        <div className="p-5 space-y-2.5">
+                        <div className="p-4 sm:p-5 space-y-2">
                           <h3 className="text-lg font-bold text-white uppercase tracking-wide">
                             {course.title}
                           </h3>
@@ -334,8 +293,7 @@ const AdminDashboard = () => {
                         </div>
                       </div>
 
-                      {/* Admin Action Footer */}
-                      <div className="px-5 pb-5 pt-2 flex items-center gap-2">
+                      <div className="px-4 sm:px-5 pb-4 sm:pb-5 pt-2 flex items-center gap-2">
                         <button
                           onClick={() => {
                             setSelectedCourse(course);
@@ -373,7 +331,7 @@ const AdminDashboard = () => {
                 })}
               </div>
             ) : (
-              <div className="bg-[#2A2A2A] p-10 rounded-xl border border-gray-800 text-center space-y-3">
+              <div className="bg-[#2A2A2A] p-8 sm:p-10 rounded-xl border border-gray-800 text-center">
                 <p className="text-gray-400">
                   {courseSearch
                     ? `No courses matched "${courseSearch}".`
@@ -383,14 +341,13 @@ const AdminDashboard = () => {
             )}
           </>
         ) : (
-          /* ================= STUDENTS PROGRESS TAB ================= */
           <>
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
-                <h2 className="text-2xl font-bold">Enrolled Students & Progress</h2>
+                <h2 className="text-xl sm:text-2xl font-bold">Enrolled Students & Progress</h2>
                 <p className="text-sm text-gray-400">
-                  Track learner completion across {courses.length} courses ({totalPlatformConcepts}{' '}
-                  total lessons)
+                  Track completion across {courses.length} courses ({totalPlatformConcepts} total
+                  lessons)
                 </p>
               </div>
 
@@ -407,90 +364,166 @@ const AdminDashboard = () => {
             </div>
 
             {filteredStudents.length > 0 ? (
-              <div className="bg-[#2A2A2A] rounded-xl border border-gray-800 overflow-x-auto">
-                <table className="w-full text-left border-collapse">
-                  <thead>
-                    <tr className="border-b border-gray-800 text-xs uppercase tracking-wider text-gray-400 bg-[#262626]">
-                      <th className="py-3.5 px-5">Student</th>
-                      <th className="py-3.5 px-5">Joined</th>
-                      <th className="py-3.5 px-5">Overall Progress</th>
-                      <th className="py-3.5 px-5">Course Breakdown</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-gray-800 text-sm">
-                    {filteredStudents.map((student) => {
-                      const completedSet = new Set(student.completedConcepts || []);
-                      const completedCount = completedSet.size;
-                      const overallPercent =
-                        totalPlatformConcepts > 0
-                          ? Math.round((completedCount / totalPlatformConcepts) * 100)
-                          : 0;
+              <>
+                {/* Mobile Stacked Student Cards */}
+                <div className="grid grid-cols-1 gap-4 md:hidden">
+                  {filteredStudents.map((student) => {
+                    const completedSet = new Set(student.completedConcepts || []);
+                    const completedCount = completedSet.size;
+                    const overallPercent =
+                      totalPlatformConcepts > 0
+                        ? Math.round((completedCount / totalPlatformConcepts) * 100)
+                        : 0;
 
-                      return (
-                        <tr key={student._id} className="hover:bg-[#1F1F1F]/50 transition">
-                          <td className="py-4 px-5">
-                            <div className="font-semibold text-white">{student.name}</div>
-                            <div className="text-xs text-gray-400">{student.email}</div>
-                          </td>
-
-                          <td className="py-4 px-5 text-gray-400 whitespace-nowrap">
+                    return (
+                      <div
+                        key={student._id}
+                        className="bg-[#2A2A2A] p-4 rounded-xl border border-gray-800 space-y-3"
+                      >
+                        <div className="flex justify-between items-start gap-2">
+                          <div className="min-w-0">
+                            <div className="font-semibold text-white truncate">{student.name}</div>
+                            <div className="text-xs text-gray-400 truncate">{student.email}</div>
+                          </div>
+                          <span className="text-xs text-gray-500 shrink-0">
                             {student.createdAt
                               ? new Date(student.createdAt).toLocaleDateString()
                               : '—'}
-                          </td>
+                          </span>
+                        </div>
 
-                          <td className="py-4 px-5 min-w-[200px]">
-                            <div className="flex justify-between text-xs mb-1">
-                              <span className="font-semibold text-emerald-400">
-                                {overallPercent}%
+                        <div>
+                          <div className="flex justify-between text-xs mb-1">
+                            <span className="font-semibold text-emerald-400">
+                              Overall: {overallPercent}%
+                            </span>
+                            <span className="text-gray-400">
+                              {completedCount}/{totalPlatformConcepts} lessons
+                            </span>
+                          </div>
+                          <div className="w-full h-2 bg-[#1F1F1F] rounded-full overflow-hidden">
+                            <div
+                              className="h-full bg-emerald-500"
+                              style={{ width: `${overallPercent}%` }}
+                            />
+                          </div>
+                        </div>
+
+                        <div className="flex flex-wrap gap-1.5 pt-1">
+                          {courses.map((course) => {
+                            const cTotal = course.concepts?.length || 0;
+                            const cDone =
+                              course.concepts?.filter((c) => completedSet.has(c._id)).length || 0;
+                            const cPercent =
+                              cTotal > 0 ? Math.round((cDone / cTotal) * 100) : 0;
+
+                            return (
+                              <span
+                                key={course._id}
+                                className={`text-xs px-2 py-1 rounded border ${
+                                  cPercent === 100
+                                    ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
+                                    : cPercent > 0
+                                    ? 'bg-sky-500/15 border-sky-500/30 text-sky-300'
+                                    : 'bg-[#1F1F1F] border-gray-800 text-gray-400'
+                                }`}
+                              >
+                                {course.title}: {cPercent}%
                               </span>
-                              <span className="text-gray-400">
-                                {completedCount}/{totalPlatformConcepts} lessons
-                              </span>
-                            </div>
-                            <div className="w-full h-2 bg-[#1F1F1F] rounded-full overflow-hidden">
-                              <div
-                                className="h-full bg-emerald-500 transition-all duration-300"
-                                style={{ width: `${overallPercent}%` }}
-                              />
-                            </div>
-                          </td>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
 
-                          <td className="py-4 px-5">
-                            <div className="flex flex-wrap gap-1.5">
-                              {courses.map((course) => {
-                                const cTotal = course.concepts?.length || 0;
-                                const cDone =
-                                  course.concepts?.filter((c) => completedSet.has(c._id)).length ||
-                                  0;
-                                const cPercent =
-                                  cTotal > 0 ? Math.round((cDone / cTotal) * 100) : 0;
+                {/* Desktop Table */}
+                <div className="hidden md:block bg-[#2A2A2A] rounded-xl border border-gray-800 overflow-x-auto">
+                  <table className="w-full text-left border-collapse">
+                    <thead>
+                      <tr className="border-b border-gray-800 text-xs uppercase tracking-wider text-gray-400 bg-[#262626]">
+                        <th className="py-3.5 px-5">Student</th>
+                        <th className="py-3.5 px-5">Joined</th>
+                        <th className="py-3.5 px-5">Overall Progress</th>
+                        <th className="py-3.5 px-5">Course Breakdown</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-800 text-sm">
+                      {filteredStudents.map((student) => {
+                        const completedSet = new Set(student.completedConcepts || []);
+                        const completedCount = completedSet.size;
+                        const overallPercent =
+                          totalPlatformConcepts > 0
+                            ? Math.round((completedCount / totalPlatformConcepts) * 100)
+                            : 0;
 
-                                return (
-                                  <span
-                                    key={course._id}
-                                    className={`text-xs px-2.5 py-1 rounded-md border ${
-                                      cPercent === 100
-                                        ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
-                                        : cPercent > 0
-                                        ? 'bg-sky-500/15 border-sky-500/30 text-sky-300'
-                                        : 'bg-[#1F1F1F] border-gray-800 text-gray-400'
-                                    }`}
-                                  >
-                                    {course.title}: {cPercent}%
-                                  </span>
-                                );
-                              })}
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
+                        return (
+                          <tr key={student._id} className="hover:bg-[#1F1F1F]/50 transition">
+                            <td className="py-4 px-5">
+                              <div className="font-semibold text-white">{student.name}</div>
+                              <div className="text-xs text-gray-400">{student.email}</div>
+                            </td>
+
+                            <td className="py-4 px-5 text-gray-400 whitespace-nowrap">
+                              {student.createdAt
+                                ? new Date(student.createdAt).toLocaleDateString()
+                                : '—'}
+                            </td>
+
+                            <td className="py-4 px-5 min-w-[200px]">
+                              <div className="flex justify-between text-xs mb-1">
+                                <span className="font-semibold text-emerald-400">
+                                  {overallPercent}%
+                                </span>
+                                <span className="text-gray-400">
+                                  {completedCount}/{totalPlatformConcepts} lessons
+                                </span>
+                              </div>
+                              <div className="w-full h-2 bg-[#1F1F1F] rounded-full overflow-hidden">
+                                <div
+                                  className="h-full bg-emerald-500 transition-all duration-300"
+                                  style={{ width: `${overallPercent}%` }}
+                                />
+                              </div>
+                            </td>
+
+                            <td className="py-4 px-5">
+                              <div className="flex flex-wrap gap-1.5">
+                                {courses.map((course) => {
+                                  const cTotal = course.concepts?.length || 0;
+                                  const cDone =
+                                    course.concepts?.filter((c) => completedSet.has(c._id)).length ||
+                                    0;
+                                  const cPercent =
+                                    cTotal > 0 ? Math.round((cDone / cTotal) * 100) : 0;
+
+                                  return (
+                                    <span
+                                      key={course._id}
+                                      className={`text-xs px-2.5 py-1 rounded-md border ${
+                                        cPercent === 100
+                                          ? 'bg-emerald-500/15 border-emerald-500/40 text-emerald-300'
+                                          : cPercent > 0
+                                          ? 'bg-sky-500/15 border-sky-500/30 text-sky-300'
+                                          : 'bg-[#1F1F1F] border-gray-800 text-gray-400'
+                                      }`}
+                                    >
+                                      {course.title}: {cPercent}%
+                                    </span>
+                                  );
+                                })}
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </>
             ) : (
-              <div className="bg-[#2A2A2A] p-10 rounded-xl border border-gray-800 text-center text-gray-400">
+              <div className="bg-[#2A2A2A] p-8 sm:p-10 rounded-xl border border-gray-800 text-center text-gray-400">
                 {studentSearch
                   ? `No students matched "${studentSearch}".`
                   : 'No students have registered yet.'}
@@ -500,10 +533,10 @@ const AdminDashboard = () => {
         )}
       </main>
 
-      {/* ================= MODAL 1: CREATE NEW COURSE ================= */}
+      {/* MODAL 1: CREATE NEW COURSE */}
       {isNewCourseOpen && (
         <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-[#2A2A2A] border border-gray-700 rounded-xl w-full max-w-md p-6 space-y-4 shadow-2xl">
+          <div className="bg-[#2A2A2A] border border-gray-700 rounded-xl w-full max-w-md p-5 sm:p-6 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
             <div className="flex justify-between items-center">
               <h3 className="text-lg font-bold">Create New Course</h3>
               <button
@@ -564,26 +597,27 @@ const AdminDashboard = () => {
         </div>
       )}
 
-      {/* ================= MODAL 2: ADD & MANAGE CONCEPTS ================= */}
+      {/* MODAL 2: ADD & MANAGE CONCEPTS */}
       {selectedCourse && (
         <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-[#2A2A2A] border border-gray-700 rounded-xl w-full max-w-lg p-6 space-y-5 shadow-2xl max-h-[90vh] overflow-y-auto">
+          <div className="bg-[#2A2A2A] border border-gray-700 rounded-xl w-full max-w-lg p-5 sm:p-6 space-y-5 shadow-2xl max-h-[90vh] overflow-y-auto">
             <div className="flex justify-between items-start gap-4">
-              <div>
+              <div className="min-w-0">
                 <span className="text-xs font-semibold text-emerald-400 uppercase tracking-wider">
                   Manage Course Lessons
                 </span>
-                <h3 className="text-lg font-bold text-white">{selectedCourse.title}</h3>
+                <h3 className="text-lg font-bold text-white break-words">
+                  {selectedCourse.title}
+                </h3>
               </div>
               <button
                 onClick={() => setSelectedCourse(null)}
-                className="text-gray-400 hover:text-white"
+                className="text-gray-400 hover:text-white shrink-0"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            {/* Add New Concept Form */}
             <form
               onSubmit={handleAddConcept}
               className="bg-[#1F1F1F] p-4 rounded-lg border border-gray-800 space-y-3"
@@ -618,7 +652,6 @@ const AdminDashboard = () => {
               </button>
             </form>
 
-            {/* Existing Lessons List with Delete Button */}
             <div className="space-y-2">
               <h4 className="text-xs font-semibold uppercase tracking-wider text-gray-400">
                 Existing Lessons ({selectedCourse.concepts?.length || 0})
@@ -640,7 +673,7 @@ const AdminDashboard = () => {
                       <button
                         type="button"
                         onClick={() => handleDeleteConcept(concept._id)}
-                        className="text-gray-400 hover:text-red-400 p-1 rounded transition"
+                        className="text-gray-400 hover:text-red-400 p-1 rounded transition shrink-0"
                         title="Remove lesson"
                       >
                         <Trash2 className="w-4 h-4" />
@@ -656,10 +689,10 @@ const AdminDashboard = () => {
         </div>
       )}
 
-      {/* ================= MODAL 3: DELETE COURSE CONFIRMATION ================= */}
+      {/* MODAL 3: DELETE COURSE CONFIRMATION */}
       {courseToDelete && (
         <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-[#2A2A2A] border border-gray-700 rounded-xl w-full max-w-sm p-6 space-y-4 shadow-2xl">
+          <div className="bg-[#2A2A2A] border border-gray-700 rounded-xl w-full max-w-sm p-5 sm:p-6 space-y-4 shadow-2xl">
             <h3 className="text-lg font-bold text-white">Delete Course?</h3>
             <p className="text-sm text-gray-300">
               Are you sure you want to delete{' '}
@@ -687,10 +720,10 @@ const AdminDashboard = () => {
         </div>
       )}
 
-      {/* ================= MODAL 4: EDIT COURSE ================= */}
+      {/* MODAL 4: EDIT COURSE */}
       {courseToEdit && (
         <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-[#2A2A2A] border border-gray-700 rounded-xl w-full max-w-md p-6 space-y-4 shadow-2xl">
+          <div className="bg-[#2A2A2A] border border-gray-700 rounded-xl w-full max-w-md p-5 sm:p-6 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
             <div className="flex justify-between items-center">
               <h3 className="text-lg font-bold">Edit Course</h3>
               <button

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { BookOpen } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 const Login = () => {
@@ -26,9 +27,12 @@ const Login = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#1F1F1F] text-white flex items-center justify-center px-4">
-      <div className="w-full max-w-md bg-[#2A2A2A] p-8 rounded-xl border border-gray-800 shadow-lg">
-        <h1 className="text-2xl font-bold text-emerald-400 mb-1">Ascend - LMS</h1>
+    <div className="min-h-screen bg-[#1F1F1F] text-white flex items-center justify-center p-4">
+      <div className="w-full max-w-md bg-[#2A2A2A] p-6 sm:p-8 rounded-xl border border-gray-800 shadow-lg">
+        <div className="flex items-center gap-2 mb-1">
+          <BookOpen className="w-6 h-6 text-emerald-400" />
+          <h1 className="text-2xl font-bold text-emerald-400">Ascend - LMS</h1>
+        </div>
         <p className="text-sm text-gray-400 mb-6">Sign in to continue learning</p>
 
         {error && (
@@ -46,7 +50,7 @@ const Login = () => {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
-              className="w-full px-3.5 py-2.5 rounded-lg bg-[#1F1F1F] border border-gray-700 text-white focus:outline-none focus:border-emerald-400"
+              className="w-full px-3.5 py-2.5 rounded-lg bg-[#1F1F1F] border border-gray-700 text-sm sm:text-base text-white focus:outline-none focus:border-emerald-400"
             />
           </div>
 
@@ -58,14 +62,14 @@ const Login = () => {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
-              className="w-full px-3.5 py-2.5 rounded-lg bg-[#1F1F1F] border border-gray-700 text-white focus:outline-none focus:border-emerald-400"
+              className="w-full px-3.5 py-2.5 rounded-lg bg-[#1F1F1F] border border-gray-700 text-sm sm:text-base text-white focus:outline-none focus:border-emerald-400"
             />
           </div>
 
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-2.5 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-black font-semibold transition disabled:opacity-50"
+            className="w-full py-2.5 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-black font-semibold text-sm sm:text-base transition disabled:opacity-50"
           >
             {loading ? 'Signing in...' : 'Sign In'}
           </button>

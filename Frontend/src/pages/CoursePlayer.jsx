@@ -4,13 +4,12 @@ import {
   CheckCircle2,
   Circle,
   PlayCircle,
-  LogOut,
-  ArrowLeft,
   ChevronRight,
   Clock,
   Award,
 } from 'lucide-react';
 import CertificateModal from '../components/CertificateModal';
+import Navbar from '../components/Navbar';
 import api from '../api/axios';
 import { useAuth } from '../context/AuthContext';
 
@@ -22,7 +21,6 @@ const extractYoutubeId = (url) => {
   return match ? match[1] : null;
 };
 
-// Load YouTube IFrame API script once across the app
 let ytApiPromise = null;
 const loadYouTubeAPI = () => {
   if (window.YT && window.YT.Player) {
@@ -51,18 +49,15 @@ const loadYouTubeAPI = () => {
 const CoursePlayer = () => {
   const { courseId } = useParams();
   const navigate = useNavigate();
-  const { user, logout, updateCompletedConcepts } = useAuth();
+  const { user, updateCompletedConcepts } = useAuth();
 
   const [course, setCourse] = useState(null);
   const [activeConcept, setActiveConcept] = useState(null);
   const [completedIds, setCompletedIds] = useState(user?.completedConcepts || []);
   const [loading, setLoading] = useState(true);
   const [isCertOpen, setIsCertOpen] = useState(false);
-
-  // Live watch progress state for the active lesson (0 to 50%)
   const [watchedPercent, setWatchedPercent] = useState(0);
 
-  // Refs for YouTube Player & interval cleanup
   const playerContainerRef = useRef(null);
   const playerInstanceRef = useRef(null);
   const watchIntervalRef = useRef(null);
@@ -70,7 +65,6 @@ const CoursePlayer = () => {
 
   const userId = user?.id || user?._id || 'guest';
 
-  // Fetch course & user progress on mount
   useEffect(() => {
     const loadCourseData = async () => {
       try {
@@ -97,7 +91,6 @@ const CoursePlayer = () => {
     loadCourseData();
   }, [courseId]);
 
-  // One-way completion trigger when watched time reaches 50%
   const markConceptCompleted = async (conceptId, storageKey) => {
     if (completingRef.current) return;
     completingRef.current = true;
@@ -111,11 +104,10 @@ const CoursePlayer = () => {
       }
     } catch (err) {
       console.error('Failed to mark concept complete:', err);
-      completingRef.current = false; // Allow retry if network failed
+      completingRef.current = false;
     }
   };
 
-  // Mount YouTube Player & track cumulative playback for the active lesson
   useEffect(() => {
     if (!activeConcept) return;
 
@@ -125,8 +117,6 @@ const CoursePlayer = () => {
     const alreadyCompleted = completedIds.includes(conceptId);
 
     completingRef.current = false;
-
-    // Restore any saved partial watch seconds from localStorage
     let watchedSeconds = Number(localStorage.getItem(storageKey)) || 0;
     setWatchedPercent(alreadyCompleted ? 50 : 0);
 
@@ -141,12 +131,11 @@ const CoursePlayer = () => {
       stopTimer();
       if (alreadyCompleted || completingRef.current) return;
 
-      // Tick every 500ms for smooth progress updates
       watchIntervalRef.current = setInterval(() => {
         if (!player || typeof player.getDuration !== 'function') return;
 
         const duration = player.getDuration();
-        if (!duration || duration <= 0) return; // Wait until metadata loads
+        if (!duration || duration <= 0) return;
 
         const playbackRate =
           typeof player.getPlaybackRate === 'function' ? player.getPlaybackRate() : 1;
@@ -171,13 +160,11 @@ const CoursePlayer = () => {
       loadYouTubeAPI().then((YT) => {
         if (isCancelled || !playerContainerRef.current) return;
 
-        // Destroy any previous player instance cleanly
         if (playerInstanceRef.current) {
           playerInstanceRef.current.destroy();
           playerInstanceRef.current = null;
         }
 
-        // Create a fresh mount node inside container so YouTube API replaces it safely
         playerContainerRef.current.innerHTML = '';
         const mountEl = document.createElement('div');
         mountEl.className = 'w-full h-full';
@@ -187,10 +174,7 @@ const CoursePlayer = () => {
           videoId,
           width: '100%',
           height: '100%',
-          playerVars: {
-            rel: 0,
-            modestbranding: 1,
-          },
+          playerVars: { rel: 0, modestbranding: 1 },
           events: {
             onReady: (event) => {
               const dur = event.target.getDuration();
@@ -230,7 +214,7 @@ const CoursePlayer = () => {
 
   if (!course) {
     return (
-      <div className="min-h-screen bg-[#1F1F1F] text-white flex flex-col items-center justify-center gap-4">
+      <div className="min-h-screen bg-[#1F1F1F] text-white flex flex-col items-center justify-center gap-4 p-4">
         <p className="text-gray-400">Course not found.</p>
         <button
           onClick={() => navigate('/dashboard')}
@@ -255,72 +239,56 @@ const CoursePlayer = () => {
 
   return (
     <div className="min-h-screen bg-[#1F1F1F] text-white">
-      {/* Top Navbar with Back Button */}
-      <header className="border-b border-gray-800 bg-[#262626] px-6 py-4 flex justify-between items-center">
-        <div className="flex items-center gap-4">
-          <button
-            onClick={() => navigate('/dashboard')}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#1F1F1F] border border-gray-700 hover:border-emerald-400 text-sm text-gray-200 transition"
-          >
-            <ArrowLeft className="w-4 h-4 text-emerald-400" /> All Courses
-          </button>
-          <h1 className="text-lg font-bold text-emerald-400 truncate max-w-md">
-            {course.title}
-          </h1>
-        </div>
-        <div className="flex items-center gap-4">
-          <span className="hidden sm:inline text-sm text-gray-300">{user?.name}</span>
-          <button
-            onClick={logout}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-500/15 text-red-400 border border-red-500/30 hover:bg-red-500/25 text-sm"
-          >
-            <LogOut className="w-4 h-4" /> Logout
-          </button>
-        </div>
-      </header>
+      <Navbar
+        backTo="/dashboard"
+        backLabel="All Courses"
+        titleOverride={course.title}
+      />
 
-      <main className="max-w-6xl mx-auto p-6">
-        <div className="grid lg:grid-cols-3 gap-6">
-          {/* Left 2 Columns: YouTube IFrame API Player */}
+      <main className="max-w-6xl mx-auto p-4 sm:p-6">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 sm:gap-6">
+          {/* Left 2 Columns: Video Player & Lesson Bar */}
           <div className="lg:col-span-2 space-y-4">
             <div className="aspect-video w-full rounded-xl overflow-hidden bg-black border border-gray-800">
               {activeConcept ? (
                 <div ref={playerContainerRef} className="w-full h-full" />
               ) : (
-                <div className="w-full h-full flex items-center justify-center text-gray-500">
+                <div className="w-full h-full flex items-center justify-center text-gray-500 text-sm p-4 text-center">
                   No video lessons added to this course yet.
                 </div>
               )}
             </div>
 
             {activeConcept && (
-              <div className="bg-[#2A2A2A] p-4 rounded-xl border border-gray-800 flex flex-wrap justify-between items-center gap-3">
-                <div>
-                  <h2 className="text-lg font-bold">{activeConcept.conceptName}</h2>
-                  <p className="text-sm text-gray-400">
+              <div className="bg-[#2A2A2A] p-4 rounded-xl border border-gray-800 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
+                <div className="min-w-0">
+                  <h2 className="text-base sm:text-lg font-bold break-words">
+                    {activeConcept.conceptName}
+                  </h2>
+                  <p className="text-xs sm:text-sm text-gray-400">
                     Lesson {currentIndex + 1} of {totalConcepts}
                   </p>
                 </div>
 
-                <div className="flex items-center gap-2.5">
-                  {/* Read-only Auto-Completion Status Pill */}
+                <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
                   {isActiveLessonDone ? (
-                    <span className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold bg-emerald-500/20 text-emerald-400 border border-emerald-500/40">
-                      <CheckCircle2 className="w-4 h-4" /> Completed
+                    <span className="flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 w-full sm:w-auto">
+                      <CheckCircle2 className="w-4 h-4 shrink-0" /> Completed
                     </span>
                   ) : (
-                    <span className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium bg-amber-500/15 text-amber-300 border border-amber-500/30">
-                      <Clock className="w-4 h-4 animate-pulse" />
-                      Watch 50% to complete ({watchedPercent}% / 50%)
+                    <span className="flex items-center justify-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium bg-amber-500/15 text-amber-300 border border-amber-500/30 w-full sm:w-auto">
+                      <Clock className="w-4 h-4 animate-pulse shrink-0" />
+                      <span>Watch 50% ({watchedPercent}% / 50%)</span>
                     </span>
                   )}
 
                   {nextConcept && (
                     <button
                       onClick={() => setActiveConcept(nextConcept)}
-                      className="flex items-center gap-1 px-3.5 py-2 rounded-lg bg-[#1F1F1F] border border-gray-700 hover:border-emerald-400 text-sm font-medium transition"
+                      className="flex items-center justify-center gap-1 px-3.5 py-2 rounded-lg bg-[#1F1F1F] border border-gray-700 hover:border-emerald-400 text-xs sm:text-sm font-medium transition w-full sm:w-auto"
                     >
-                      Next <ChevronRight className="w-4 h-4" />
+                      <span>Next</span>
+                      <ChevronRight className="w-4 h-4" />
                     </button>
                   )}
                 </div>
@@ -328,8 +296,8 @@ const CoursePlayer = () => {
             )}
           </div>
 
-          {/* Right Column: Progress Bar & Read-Only Status Playlist */}
-          <div className="bg-[#2A2A2A] p-5 rounded-xl border border-gray-800 space-y-4 h-fit">
+          {/* Right Column: Course Progress & Read-Only Status Playlist */}
+          <div className="bg-[#2A2A2A] p-4 sm:p-5 rounded-xl border border-gray-800 space-y-4 h-fit">
             <div>
               <div className="flex justify-between text-sm mb-1.5">
                 <span className="text-gray-300 font-medium">Course Progress</span>
@@ -355,7 +323,7 @@ const CoursePlayer = () => {
               )}
             </div>
 
-            <div className="divide-y divide-gray-800">
+            <div className="divide-y divide-gray-800 max-h-[50vh] lg:max-h-[60vh] overflow-y-auto pr-1">
               {concepts.map((concept, idx) => {
                 const isDone = completedIds.includes(concept._id);
                 const isCurrent = activeConcept?._id === concept._id;
@@ -378,7 +346,6 @@ const CoursePlayer = () => {
                       </span>
                     </div>
 
-                    {/* Non-clickable completion status indicator */}
                     <span
                       title={
                         isDone
