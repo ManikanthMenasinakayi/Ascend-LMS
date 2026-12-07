@@ -6,6 +6,7 @@ import Register from './pages/Register';
 import AdminDashboard from './pages/AdminDashboard';
 import StudentDashboard from './pages/StudentDashboard';
 import CoursePlayer from './pages/CoursePlayer';
+import VerifyCertificate from './pages/VerifyCertificate';
 
 //To count visitors in Vercel
 // import { Analytics } from '@vercel/analytics/next';
@@ -54,6 +55,8 @@ function App() {
 
       {/* To count visitors in Vercel*/}
       {/* <Analytics /> */}
+      <Route path="/verify" element={<VerifyCertificate />} />
+      <Route path="/verify/:credentialId" element={<VerifyCertificate />} />
     </Routes>
   );
 }

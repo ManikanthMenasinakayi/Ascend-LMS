@@ -25,6 +25,15 @@ export const AuthProvider = ({ children }) => {
     return data.user;
   };
 
+  const updateCompletedConcepts = (completedConcepts) => {
+    setUser((prev) => {
+      if (!prev) return prev;
+      const updated = { ...prev, completedConcepts };
+      localStorage.setItem('user', JSON.stringify(updated));
+      return updated;
+    });
+  };
+
   const logout = () => {
     localStorage.removeItem('token');
     localStorage.removeItem('user');
@@ -32,7 +41,9 @@ export const AuthProvider = ({ children }) => {
   };
 
   return (
-    <AuthContext.Provider value={{ user, login, register, logout }}>
+    <AuthContext.Provider
+      value={{ user, login, register, logout, updateCompletedConcepts }}
+    >
       {children}
     </AuthContext.Provider>
   );

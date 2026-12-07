@@ -70,37 +70,24 @@ export const getAllCourses = async (req, res) => {
   }
 };
 
-// @desc    Toggle a concept as completed / incomplete for the logged-in user
+// @desc    Mark a concept as completed (one-way idempotent update at 50% watch time)
 // @route   PUT /api/courses/concepts/:conceptId/toggle
 export const toggleConceptComplete = async (req, res) => {
   try {
     const { conceptId } = req.params;
-    const user = await User.findById(req.user._id);
 
-    if (!user) {
+    const updatedUser = await User.findByIdAndUpdate(
+      req.user._id,
+      { $addToSet: { completedConcepts: conceptId } },
+      { new: true }
+    ).select("-password");
+
+    if (!updatedUser) {
       return res.status(404).json({ message: "User not found" });
     }
 
-    // Check if conceptId is already in user's completedConcepts array
-    const alreadyCompleted = user.completedConcepts.some(
-      (id) => id.toString() === conceptId
-    );
-
-    if (alreadyCompleted) {
-      // Remove it (unmark complete)
-      user.completedConcepts = user.completedConcepts.filter(
-        (id) => id.toString() !== conceptId
-      );
-    } else {
-      // Add it (mark complete)
-      user.completedConcepts.push(conceptId);
-    }
-
-    await user.save();
-
     res.status(200).json({
-      message: alreadyCompleted ? "Marked as incomplete" : "Marked as completed",
-      completedConcepts: user.completedConcepts,
+      completedConcepts: updatedUser.completedConcepts,
     });
   } catch (error) {
     res.status(500).json({ message: error.message });

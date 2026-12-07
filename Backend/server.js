@@ -4,6 +4,7 @@ import cors from "cors";
 import connectDB from "./config/db.js";
 import authRoutes from "./routes/authRoutes.js";
 import courseRoutes from "./routes/courseRoutes.js";
+import certificateRoutes from "./routes/certificateRoutes.js";
 
 // Load environment variables
 dotenv.config();
@@ -22,6 +23,7 @@ app.use(express.json());
 app.use("/api/auth", authRoutes);
 //Route for courses
 app.use("/api/courses", courseRoutes);
+app.use("/api/certificates", certificateRoutes);
 
 // Quick health-check route
 app.get("/", (req, res) => {
