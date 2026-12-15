@@ -50,7 +50,7 @@ const Register = () => {
               required
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="Manikanth"
+              placeholder="Elon Musk"
               className="w-full px-3.5 py-2.5 rounded-lg bg-[#1F1F1F] border border-gray-700 text-sm sm:text-base text-white focus:outline-none focus:border-emerald-400"
             />
           </div>
